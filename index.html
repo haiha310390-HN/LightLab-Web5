@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LightLAB Web</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5F63">
+<style>
+:root{--bg:#EEDEC4;--ink:#3B2F22;--acc:#1F5F63;--card:#F8F0DF;--track:#D8C3A0;--hint:#7D6A52}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;overflow:hidden}
+#stage{flex:1;min-height:0;background:#1d1812 url(assets/bg.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;position:relative;padding-top:env(safe-area-inset-top)}
+#cv{display:none;box-shadow:0 2px 18px #0009;max-width:100%;max-height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#tag{position:absolute;left:8px;top:calc(52px + env(safe-area-inset-top));background:#000a;color:#fff;padding:3px 8px;border-radius:10px;font-size:12px;display:none}
+#msg{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#000b;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;display:none;white-space:nowrap}
+#panel{background:var(--card);border-top:1px solid var(--track);padding:8px 14px;max-height:38dvh;overflow-y:auto;display:none}
+.row{margin:4px 0 8px}.row .h{display:flex;justify-content:space-between;font-size:13px}
+.row .h b{color:var(--acc);font-weight:600}.row .h span{cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.chip{flex:none;border:1px solid var(--track);background:#fff8;color:var(--ink);padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.btn{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-size:15px;width:100%;margin-top:4px}
+.hint{color:var(--hint);font-size:12px;margin:2px 0 6px}
+#strip{display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;background:var(--bg);border-top:1px solid var(--track);padding:6px 6px calc(6px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#strip::-webkit-scrollbar{display:none}
+.ic{flex:none;width:68px;scroll-snap-align:start;text-align:center;padding:4px 2px;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.ic img{width:48px;height:48px;object-fit:contain;display:block;margin:0 auto 2px;pointer-events:none}
+.ic span{font-size:10.5px;line-height:1.15;display:block;min-height:24px}
+.ic.on{background:var(--card);border-color:var(--acc)}
+.ic.mod::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin:-2px auto 0}
+#top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 18px;background:linear-gradient(#0008,#0000);z-index:5;pointer-events:none}
+#top>*{pointer-events:auto}#top img{width:34px;height:34px;border-radius:8px}
+#top b{color:#fff;font-size:15px;text-shadow:0 1px 3px #000a;flex:1}
+#top select,#top button{background:#000a;color:#fff;border:1px solid #fff5;border-radius:10px;padding:6px 8px;font-size:13px}
+#chat{position:absolute;left:0;right:0;bottom:0;max-height:72%;background:var(--card);border-top:2px solid var(--acc);display:none;flex-direction:column;z-index:6}
+#log{flex:1;overflow-y:auto;padding:8px 12px;min-height:70px}
+.m{margin:4px 0;padding:6px 10px;border-radius:12px;white-space:pre-wrap;max-width:90%;overflow-wrap:anywhere}
+.m.u{background:var(--acc);color:#fff;margin-left:auto}.m.a{background:#fff;border:1px solid var(--track)}
+#cset{display:none;padding:8px 12px;border-bottom:1px solid var(--track);font-size:12px;color:var(--hint)}
+#cset label{display:block;margin:4px 0 2px}
+#cset input,#cbar input[type=text]{width:100%;border:1px solid var(--track);border-radius:10px;padding:7px 10px;font-size:14px;background:#fff;color:var(--ink)}
+#cbar{display:flex;align-items:center;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom) * 0);border-top:1px solid var(--track)}
+#cbar input[type=text]{flex:1;min-width:0;border-radius:18px;padding:9px 14px}
+#cbar button{background:var(--acc);color:#fff;border:0;border-radius:18px;padding:9px 14px;font-size:14px}
+#cbar #gear{background:none;color:var(--ink);padding:6px;font-size:18px}
+#attl{display:flex;align-items:center;gap:6px;padding:0 12px 4px;font-size:12px;color:var(--hint)}
+#vbar{display:none;align-items:center;gap:8px;background:var(--card);border-top:1px solid var(--track);padding:6px 12px}
+#vbar button{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:15px}
+#vbar span{flex:none;font-size:12px;color:var(--hint);font-variant-numeric:tabular-nums}
+#vbar input{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas>
+<div id="top"><img src="assets/icon.png" alt=""><b>LightLAB</b><select id="lang" aria-label="Language"></select><button id="cb">✦ Gemini</button></div>
+<div id="tag"></div><div id="msg"></div>
+<div id="chat"><div id="cset"><label id="lkey"></label><input type="password" id="gkey" autocomplete="off"><label id="lmod"></label><input type="text" id="gmod" placeholder="gemini-2.5-flash"><div style="margin-top:6px"><span id="lhelp"></span> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></div></div>
+<div id="log"></div><label id="attl"><input type="checkbox" id="att" checked><span id="latt"></span></label>
+<div id="cbar"><button id="gear">⚙</button><input type="text" id="cin"><button id="csend"></button></div></div></div>
+<div id="vbar"><button id="vplay" aria-label="Play">▶</button><span id="vt">0:00</span><input type="range" id="vseek" min="0" max="1000" value="0"><span id="vd">0:00</span></div>
+<div id="panel"></div>
+<div id="strip"></div>
+<input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="lutf" multiple hidden><input type="file" id="lutd" webkitdirectory multiple hidden>
+<script>
+const $=s=>document.getElementById(s),cl=v=>v<0?0:v>255?255:v;
+const I18N={"Mở hình ảnh":["Mở hình ảnh","Open image","Ouvrir une image","画像を開く","이미지 열기","打开图片","เปิดรูปภาพ","Bild öffnen","Открыть изображение"],"Độ phơi sáng":["Độ phơi sáng","Exposure","Exposition","露光量","노출","曝光度","ค่าแสง","Belichtung","Экспозиция"],"Độ tương phản":["Độ tương phản","Contrast","Contraste","コントラスト","대비","对比度","คอนทราสต์","Kontrast","Контраст"],"Vùng sáng":["Vùng sáng","Highlights","Hautes lumières","ハイライト","밝은 영역","高光","ไฮไลต์","Lichter","Света"],"Vùng tối":["Vùng tối","Shadows","Ombres","シャドウ","어두운 영역","阴影","เงา","Tiefen","Тени"],"Điểm trắng":["Điểm trắng","Whites","Blancs","白レベル","흰색 계열","白色色阶","จุดขาว","Weiß","Белые"],"Điểm đen":["Điểm đen","Blacks","Noirs","黒レベル","검정 계열","黑色色阶","จุดดำ","Schwarz","Чёрные"],"Đường cong":["Đường cong","Curve","Courbe","トーンカーブ","곡선","曲线","เส้นโค้ง","Gradationskurve","Кривая"],"Nhiệt độ màu":["Nhiệt độ màu","Temperature","Température","色温度","색온도","色温","อุณหภูมิสี","Temperatur","Температура"],"Sắc thái (Tint)":["Sắc thái (Tint)","Tint","Dominante (Tint)","色かぶり補正","틴트","色调 (Tint)","ทินต์","Tönung","Оттенок"],"Độ bão hòa":["Độ bão hòa","Saturation","Saturation","彩度","채도","饱和度","ความอิ่มตัว","Sättigung","Насыщенность"],"Độ rực màu":["Độ rực màu","Vibrance","Vibrance","自然な彩度","활기","自然饱和度","ความสดของสี","Dynamik","Красочность"],"Phối màu":["Phối màu","Color grading","Étalonnage","カラーグレーディング","컬러 그레이딩","颜色分级","การเกรดสี","Farbkorrektur","Цветокоррекция"],"Lưu ảnh":["Lưu ảnh","Save photo","Enregistrer la photo","写真を保存","사진 저장","保存照片","บันทึกรูป","Foto speichern","Сохранить фото"],"Đặt lại":["Đặt lại","Reset","Réinitialiser","リセット","초기화","重置","รีเซ็ต","Zurücksetzen","Сбросить"],"Đỏ":["Đỏ","Red","Rouge","赤","빨강","红","แดง","Rot","Красный"],"Cam":["Cam","Orange","Orange","オレンジ","주황","橙","ส้ม","Orange","Оранжевый"],"Vàng":["Vàng","Yellow","Jaune","黄","노랑","黄","เหลือง","Gelb","Жёлтый"],"Lục":["Lục","Green","Vert","緑","초록","绿","เขียว","Grün","Зелёный"],"Lam":["Lam","Blue","Bleu","青","파랑","蓝","น้ำเงิน","Blau","Синий"],"Tím":["Tím","Purple","Violet","紫","보라","紫","ม่วง","Violett","Фиолетовый"],"Hồng":["Hồng","Magenta","Magenta","マゼンタ","마젠타","洋红","ม่วงแดง","Magenta","Пурпурный"],"Sắc độ":["Sắc độ","Hue","Teinte","色相","색조","色相","เฉดสี","Farbton","Оттенок"],"Bão hòa":["Bão hòa","Saturation","Saturation","彩度","채도","饱和度","ความอิ่มตัว","Sättigung","Насыщенность"],"Độ sáng":["Độ sáng","Luminance","Luminance","輝度","휘도","明亮度","ความสว่าง","Luminanz","Светлота"],"Tối: sắc độ":["Tối: sắc độ","Shadows: hue","Ombres : teinte","シャドウ: 色相","어두운 영역: 색조","阴影: 色相","เงา: เฉดสี","Tiefen: Farbton","Тени: Оттенок"],"Tối: bão hòa":["Tối: bão hòa","Shadows: saturation","Ombres : saturation","シャドウ: 彩度","어두운 영역: 채도","阴影: 饱和度","เงา: ความอิ่มตัว","Tiefen: Sättigung","Тени: Насыщенность"],"Tối: độ sáng":["Tối: độ sáng","Shadows: luminance","Ombres : luminance","シャドウ: 輝度","어두운 영역: 휘도","阴影: 明亮度","เงา: ความสว่าง","Tiefen: Luminanz","Тени: Светлота"],"Giữa: sắc độ":["Giữa: sắc độ","Midtones: hue","Tons moyens : teinte","中間調: 色相","중간 영역: 색조","中间调: 色相","โทนกลาง: เฉดสี","Mitteltöne: Farbton","Средние тона: Оттенок"],"Giữa: bão hòa":["Giữa: bão hòa","Midtones: saturation","Tons moyens : saturation","中間調: 彩度","중간 영역: 채도","中间调: 饱和度","โทนกลาง: ความอิ่มตัว","Mitteltöne: Sättigung","Средние тона: Насыщенность"],"Giữa: độ sáng":["Giữa: độ sáng","Midtones: luminance","Tons moyens : luminance","中間調: 輝度","중간 영역: 휘도","中间调: 明亮度","โทนกลาง: ความสว่าง","Mitteltöne: Luminanz","Средние тона: Светлота"],"Sáng: sắc độ":["Sáng: sắc độ","Highlights: hue","Hautes lumières : teinte","ハイライト: 色相","밝은 영역: 색조","高光: 色相","ไฮไลต์: เฉดสี","Lichter: Farbton","Света: Оттенок"],"Sáng: bão hòa":["Sáng: bão hòa","Highlights: saturation","Hautes lumières : saturation","ハイライト: 彩度","밝은 영역: 채도","高光: 饱和度","ไฮไลต์: ความอิ่มตัว","Lichter: Sättigung","Света: Насыщенность"],"Sáng: độ sáng":["Sáng: độ sáng","Highlights: luminance","Hautes lumières : luminance","ハイライト: 輝度","밝은 영역: 휘도","高光: 明亮度","ไฮไลต์: ความสว่าง","Lichter: Luminanz","Света: Светлота"],"Hòa trộn":["Hòa trộn","Blending","Fusion","ブレンド","혼합","混合","การผสม","Überblendung","Смешивание"],"Cân bằng":["Cân bằng","Balance","Équilibre","バランス","균형","平衡","สมดุล","Balance","Баланс"],"Độ cong chữ S":["Độ cong chữ S","S-curve amount","Intensité de la courbe en S","S字カーブ量","S자 곡선 양","S形曲线强度","ปริมาณเส้นโค้งตัว S","S-Kurven-Stärke","Сила S-кривой"],"Chưa mở ảnh":["Chưa mở ảnh","No photo open","Aucune photo ouverte","写真が開かれていません","열린 사진 없음","未打开照片","ยังไม่ได้เปิดรูป","Kein Foto geöffnet","Фото не открыто"],"Cường độ":["Cường độ","Intensity","Intensité","強さ","강도","强度","ความแรง","Stärke","Интенсивность"],"Tắt":["Tắt","Off","Désactivé","オフ","끔","关闭","ปิด","Aus","Выкл."],"Chất lượng JPEG":["Chất lượng JPEG","JPEG quality","Qualité JPEG","JPEG画質","JPEG 품질","JPEG 质量","คุณภาพ JPEG","JPEG-Qualität","Качество JPEG"],"Ảnh gốc":["Ảnh gốc","Original","Original","元画像","원본","原图","ต้นฉบับ","Original","Оригинал"],"Đang mở ảnh…":["Đang mở ảnh…","Opening image…","Ouverture…","開いています…","여는 중…","正在打开…","กำลังเปิด…","Wird geöffnet…","Открытие…"],"Không mở được ảnh":["Không mở được ảnh","Cannot open image","Ouverture impossible","開けません","열 수 없음","无法打开","เปิดไม่ได้","Kann nicht geöffnet werden","Не удалось открыть"],"Đang tải preset…":["Đang tải preset…","Loading preset…","Chargement…","読み込み中…","불러오는 중…","正在加载预设…","กำลังโหลด…","Wird geladen…","Загрузка…"],"Lỗi tải preset":["Lỗi tải preset","Preset load error","Erreur de chargement","読み込みエラー","불러오기 오류","预设加载失败","โหลดไม่สำเร็จ","Ladefehler","Ошибка загрузки"],"Đang xử lý ảnh…":["Đang xử lý ảnh…","Processing…","Traitement…","処理中…","처리 중…","正在处理…","กำลังประมวลผล…","Verarbeitung…","Обработка…"],"Đã lưu":["Đã lưu","Saved","Enregistré","保存しました","저장됨","已保存","บันทึกแล้ว","Gespeichert","Сохранено"],"Lỗi":["Lỗi","Error","Erreur","エラー","오류","错误","ข้อผิดพลาด","Fehler","Ошибка"],"Hỏi Gemini về chỉnh ảnh…":["Hỏi Gemini về chỉnh ảnh…","Ask Gemini about editing…","Demandez à Gemini…","Geminiに編集を相談…","Gemini에게 보정 질문…","向 Gemini 询问修图…","ถาม Gemini เรื่องแต่งภาพ…","Frag Gemini zur Bearbeitung…","Спросите Gemini о ретуши…"],"Gửi":["Gửi","Send","Envoyer","送信","보내기","发送","ส่ง","Senden","Отправить"],"Kèm ảnh hiện tại":["Kèm ảnh hiện tại","Attach current photo","Joindre la photo","現在の写真を添付","현재 사진 첨부","附上当前照片","แนบภาพปัจจุบัน","Aktuelles Foto anhängen","Прикрепить фото"],"Khóa API Gemini":["Khóa API Gemini","Gemini API key","Clé API Gemini","Gemini APIキー","Gemini API 키","Gemini API 密钥","คีย์ Gemini API","Gemini-API-Schlüssel","API-ключ Gemini"],"Mô hình":["Mô hình","Model","Modèle","モデル","모델","模型","โมเดล","Modell","Модель"],"Khóa chỉ lưu trong trình duyệt này. Lấy khóa miễn phí:":["Khóa chỉ lưu trong trình duyệt này. Lấy khóa miễn phí:","Key stays in this browser only. Get a free key:","La clé reste dans ce navigateur. Clé gratuite :","キーはこのブラウザにのみ保存。無料キー：","키는 이 브라우저에만 저장됩니다. 무료 키:","密钥仅保存在此浏览器。免费获取：","คีย์เก็บในเบราว์เซอร์นี้เท่านั้น รับคีย์ฟรี:","Schlüssel nur in diesem Browser. Kostenloser Schlüssel:","Ключ хранится только в этом браузере. Бесплатный ключ:"],"Nhập khóa API Gemini ở ⚙ trước":["Nhập khóa API Gemini ở ⚙ trước","Enter your Gemini API key in ⚙ first","Saisissez d’abord la clé API dans ⚙","先に ⚙ で Gemini APIキーを入力","먼저 ⚙ 에서 API 키 입력","请先在 ⚙ 输入 Gemini API 密钥","ใส่คีย์ Gemini API ที่ ⚙ ก่อน","Zuerst API-Schlüssel unter ⚙ eingeben","Сначала введите API-ключ в ⚙"]},LANGS=['Tiếng Việt','English','Français','日本語','한국어','中文','ไทย','Deutsch','Русский'],LCODE=['vi','en','fr','ja','ko','zh','th','de','ru'];
+let L=LCODE.indexOf(localStorage.lang);if(L<0){L=LCODE.indexOf((navigator.language||'en').slice(0,2));if(L<0)L=1}
+const t=(k,l=L)=>(I18N[k]&&I18N[k][l])||k,tr=(k,l=L)=>k.includes(' - ')?k.split(' - ').map(x=>t(x,l)).join(' - '):t(k,l);
+
+// ===== Công cụ (giữ nguyên thứ tự, tên và icon của bản gốc) =====
+const TOOLS=[['Mở hình ảnh','i0.png','open'],['Preset','i1.png','preset'],['Độ phơi sáng','i2.png',[2]],['Độ tương phản','i3.png',[3]],['Vùng sáng','i4.png',[4]],['Vùng tối','i5.png',[5]],['Điểm trắng','i6.png',[6]],['Điểm đen','i7.png',[7]],['Đường cong','i8.png',[8]],['Nhiệt độ màu','i9.png',[9]],['Sắc thái (Tint)','i10.png',[10]],['Độ bão hòa','i11.png',[11]],['Độ rực màu','i12.png',[12]],['HSL','i13.png','hsl'],['Phối màu','i14.png','grade'],['Lưu ảnh','i15.png','save'],['Đặt lại','reset.png','reset']];
+const CN=['Đỏ','Cam','Vàng','Lục','Aqua','Lam','Tím','Hồng'],CCOL=['#e53935','#fb8c00','#fdd835','#43a047','#00bcd4','#1e66f5','#8e44ad','#ec407a'],CH=['Sắc độ','Bão hòa','Độ sáng'];
+const GN=['Tối: sắc độ','Tối: bão hòa','Tối: độ sáng','Giữa: sắc độ','Giữa: bão hòa','Giữa: độ sáng','Sáng: sắc độ','Sáng: bão hòa','Sáng: độ sáng','Hòa trộn','Cân bằng'];
+const NAME=[],MIN=[],MAX=[],STEP=[],DEF=new Array(48).fill(0);
+for(let i=2;i<48;i++){MIN[i]=-100;MAX[i]=100;STEP[i]=2}
+MIN[2]=-5;MAX[2]=5;STEP[2]=.1;for(let i=3;i<=8;i++)STEP[i]=5;
+[2,3,4,5,6,7,8,9,10,11,12].forEach(i=>NAME[i]=TOOLS[i][0]);NAME[8]='Độ cong chữ S';
+for(let k=0;k<8;k++)for(let j=0;j<3;j++)NAME[13+k*3+j]=CN[k]+' - '+CH[j];
+for(let i=0;i<11;i++)NAME[37+i]=GN[i];
+for(let i=37;i<44;i+=3){MIN[i]=0;MAX[i]=360;STEP[i]=5;MIN[i+1]=0;MAX[i+1]=100}
+MIN[46]=0;MAX[46]=100;DEF[46]=50;
+const PRESETS=['AeroLux_LUT','Astia','Classic_Chrome','Classic_Neg','Eterna','Pro_Neg_Hi','Pro_Neg_Ttd','Provia','Velvia','Fuji_Pro_400H','Fuji_Superia_400','Kodak_500T','Kodak_ColorPlus_200','Kodak_Gold_200','Portra_400','Ultramax_400'];
+// ===== Trạng thái =====
+let val=DEF.slice(),amount=100,pname=null,lut=null,cur=-1,hslSel=0,fname='anh',img=null,base=null,dirty=false,showOrig=false,vid=null,vmode=false,vbusy=false;
+const lutCache={},cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+const msg=t=>{const m=$('msg');m.textContent=t;m.style.display=t?'block':'none'};
+// ===== Bộ xử lý ảnh (port từ build()/procJava() của bản Android) =====
+const s2l=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4),l2s=x=>x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055;
+const sm=(a,b,x)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const CEN=[0,30,60,120,180,240,270,300];
+function seg(i0,deg,sc){let s=7;for(let k=0;k<8;k++)if(deg>=CEN[k]&&(k==7||deg<CEN[k+1])){s=k;break}
+ const a=CEN[s],b=s==7?360:CEN[s+1],t=(deg-a)/(b-a),n=(s+1)%8;return(val[i0+s*3]*(1-t)+val[i0+n*3]*t)*sc}
+function hue2rgb(d){const h=(d%360)/60,i=h|0,f=h-i;return[[1,f,0],[1-f,1,0],[0,1,f],[0,1-f,1],[f,0,1],[1,0,1-f]][i%6]}
+const exR=new Int32Array(256),exG=new Int32Array(256),exB=new Int32Array(256),dl=new Int32Array(256),cgR=new Int32Array(256),cgG=new Int32Array(256),cgB=new Int32Array(256),oC=new Int32Array(256);
+const hA=new Int32Array(1536),hB=new Int32Array(1536),hC=new Int32Array(1536),hS=new Int32Array(1536),hL=new Int32Array(1536);
+let satK,vibK,svOn,hueOn,hslOn,plain,lutOn;
+function build(){
+ const g=Math.pow(2,val[2]),c=val[3]/100,h=val[4]/100,s=val[5]/100,w=val[6]/100,b=val[7]/100;
+ const gR=1+.3*val[9]/100,gB=1-.3*val[9]/100,gG=1-.2*val[10]/100;
+ for(let i=0;i<256;i++){
+  const e=cl(l2s(Math.min(1,s2l(i/255)*g))*255+.5|0);
+  exR[i]=cl(e*gR+.5|0);exG[i]=cl(e*gG+.5|0);exB[i]=cl(e*gB+.5|0);
+  const y=i/255,d=-c*.2*Math.sin(6.2832*y)+h*.25*sm(.4,1,y)+s*.25*(1-sm(0,.6,y))+w*.2*sm(.7,1,y)+b*.2*(1-sm(0,.3,y));
+  dl[i]=Math.round(d*255);
+  oC[i]=cl(Math.round(i-val[8]/100*.2*255*Math.sin(6.2832*i/255)));
+ }
+ satK=val[11]*2.56|0;vibK=val[12]*2.56|0;svOn=satK!=0||vibK!=0;
+ hueOn=false;let sOn=false,lOn=false;
+ for(let k=0;k<8;k++){if(val[13+k*3])hueOn=true;if(val[14+k*3])sOn=true;if(val[15+k*3])lOn=true}
+ hslOn=hueOn||sOn||lOn;
+ if(hslOn)for(let i=0;i<1536;i++){
+  const deg=i*360/1536,ang=seg(13,deg,.3)*Math.PI/180,cs=Math.cos(ang),sn=Math.sin(ang),k3=(1-cs)/3,sq=sn*.57735;
+  hA[i]=(cs+k3)*256|0;hB[i]=(k3-sq)*256|0;hC[i]=(k3+sq)*256|0;
+  hS[i]=Math.max(0,(1+seg(14,deg,.01))*256|0);hL[i]=seg(15,deg,.01)*128|0;
+ }
+ const bal=val[47]/100,kk=.1+.3*val[46]/100,pS=hue2rgb(val[37]),pM=hue2rgb(val[40]),pH=hue2rgb(val[43]);
+ const mS=(pS[0]+pS[1]+pS[2])/3,mM=(pM[0]+pM[1]+pM[2])/3,mH=(pH[0]+pH[1]+pH[2])/3;
+ for(let i=0;i<256;i++){
+  const t=Math.max(0,Math.min(1,i/255+bal*.15)),wS=1-sm(.33-kk,.33+kk,t),wH=sm(.66-kk,.66+kk,t),wM=Math.max(0,1-wS-wH);
+  const aS=val[38]/100*60*wS,aM=val[41]/100*60*wM,aH=val[44]/100*60*wH,lum=(val[39]*wS+val[42]*wM+val[45]*wH)/100*50;
+  cgR[i]=Math.round(aS*(pS[0]-mS)+aM*(pM[0]-mM)+aH*(pH[0]-mH)+lum);
+  cgG[i]=Math.round(aS*(pS[1]-mS)+aM*(pM[1]-mM)+aH*(pH[1]-mH)+lum);
+  cgB[i]=Math.round(aS*(pS[2]-mS)+aM*(pM[2]-mM)+aH*(pH[2]-mH)+lum);
+ }
+ lutOn=!!lut&&amount>0;
+ plain=!(svOn||hslOn);
+ if(plain)for(let i=0;i<256;i++)if(exR[i]!=i||exG[i]!=i||exB[i]!=i||dl[i]||cgR[i]||cgG[i]||cgB[i]||oC[i]!=i){plain=false;break}
+}
+const LI=new Int32Array(256),LF=new Float32Array(256);
+for(let v=0;v<256;v++){const p=v*64/255,i=Math.min(63,p|0);LI[v]=i;LF[v]=p-i}
+function process(d,o){
+ const co=svOn||hslOn,S1=65*3,S2=65*65*3,la=amount/100,T=lut;
+ for(let k=0;k<d.length;k+=4){
+  let r2,g2,b2;
+  if(plain){r2=d[k];g2=d[k+1];b2=d[k+2]}
+  else{
+   let r=exR[d[k]],g=exG[d[k+1]],b=exB[d[k+2]];
+   if(co){
+    const mx=r>g?(r>b?r:b):(g>b?g:b),mn=r<g?(r<b?r:b):(g<b?g:b),c=mx-mn;
+    if(c>0){
+     const s=c*255/mx|0;let h=0;
+     if(hslOn){if(mx==r){h=(g-b)*256/c|0;if(h<0)h+=1536}else if(mx==g)h=512+((b-r)*256/c|0);else h=1024+((r-g)*256/c|0);if(h>=1536)h-=1536}
+     if(svOn){const y2=(54*r+183*g+19*b)>>8;let kk=256+satK+(vibK*(255-s)/255|0);if(kk<0)kk=0;
+      r=y2+(((r-y2)*kk)>>8);g=y2+(((g-y2)*kk)>>8);b=y2+(((b-y2)*kk)>>8)}
+     if(hslOn){
+      if(hueOn){const a=hA[h],bq=hB[h],cq=hC[h];const nr=(r*a+g*bq+b*cq)>>8,ng=(r*cq+g*a+b*bq)>>8,nb=(r*bq+g*cq+b*a)>>8;r=nr;g=ng;b=nb}
+      const sf=hS[h];if(sf!=256){const y3=(54*r+183*g+19*b)>>8;r=y3+(((r-y3)*sf)>>8);g=y3+(((g-y3)*sf)>>8);b=y3+(((b-y3)*sf)>>8)}
+      const lm=hL[h];if(lm){const m=lm*s/255|0;r+=(r*m)>>8;g+=(g*m)>>8;b+=(b*m)>>8}
+     }
+     r=cl(r);g=cl(g);b=cl(b);
+    }
+   }
+   const y=(54*r+183*g+19*b)>>8,dd=dl[y];
+   r2=oC[cl(r+dd+cgR[y])];g2=oC[cl(g+dd+cgG[y])];b2=oC[cl(b+dd+cgB[y])];
+  }
+  if(lutOn){
+   const fr=LF[r2],fg=LF[g2],fb=LF[b2],o0=((LI[b2]*65+LI[g2])*65+LI[r2])*3,res=[0,0,0];
+   for(let q=0;q<3;q++){const p=o0+q;
+    let a=T[p]+(T[p+3]-T[p])*fr,c=T[p+S1]+(T[p+S1+3]-T[p+S1])*fr,e=T[p+S2]+(T[p+S2+3]-T[p+S2])*fr,g=T[p+S2+S1]+(T[p+S2+S1+3]-T[p+S2+S1])*fr;
+    a+=(c-a)*fg;e+=(g-e)*fg;res[q]=a+(e-a)*fb}
+   r2+=(res[0]-r2)*la;g2+=(res[1]-g2)*la;b2+=(res[2]-b2)*la;
+  }
+  o[k]=r2;o[k+1]=g2;o[k+2]=b2;o[k+3]=255;
+ }
+}
+// ===== Hiển thị =====
+function isMod(){return amount>0&&!!lut||val.some((v,i)=>v!==DEF[i])}
+function paint(){
+ dirty=false;if(vmode&&vid.readyState>=2){ctx.drawImage(vid,0,0,cv.width,cv.height);base=ctx.getImageData(0,0,cv.width,cv.height)}if(!base)return;
+ if(showOrig){ctx.putImageData(base,0,0);return}
+ build();const out=ctx.createImageData(base.width,base.height);process(base.data,out.data);ctx.putImageData(out,0,0);
+}
+function redraw(){if(!dirty){dirty=true;requestAnimationFrame(paint)}}
+function setImage(bmp){
+ vclose();img=bmp;cv.style.display='block';const k=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+ cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+ ctx.drawImage(bmp,0,0,cv.width,cv.height);base=ctx.getImageData(0,0,cv.width,cv.height);redraw();
+}
+async function openFile(f){
+ if(!f)return;fname=f.name.replace(/\.[^.]+$/,'');if(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name))return openVideo(f);msg(t('Đang mở ảnh…'));
+ try{setImage(await createImageBitmap(f,{imageOrientation:'from-image'}))}catch(e){msg(t('Không mở được ảnh'));setTimeout(()=>msg(''),2000);return}
+ msg('');
+}
+async function loadPreset(n){
+ if(!n){pname=null;lut=null;redraw();return}
+ pname=n;
+ if(!lutCache[n]){msg(t('Đang tải preset…'));
+  try{const R=await fetch('presets/'+n+(/\.(cube|llt)$/i.test(n)?'':'.llt'));if(!R.ok)throw 0;
+   lutCache[n]=/\.cube$/i.test(n)?parseCube(await R.text()):parseLLT(await R.arrayBuffer())}
+  catch(e){msg(t('Lỗi tải preset'));setTimeout(()=>msg(''),2000);pname=null;return}msg('')}
+ if(pname===n){lut=lutCache[n];redraw()}
+}
+// ===== Giao diện =====
+function fmt(i,v){return i==2?(v>0?'+':'')+v.toFixed(1)+' EV':(i==37||i==40||i==43)?Math.round(v)+'°':(MIN[i]>=0?Math.round(v):(v>0?'+':'')+Math.round(v))}
+function slider(label,get,set,min,max,step,def,f){
+ const r=document.createElement('div');r.className='row';
+ r.innerHTML='<div class="h"><span>'+tr(label)+'</span><b></b></div><input type="range">';
+ const inp=r.querySelector('input'),b=r.querySelector('b');
+ Object.assign(inp,{min,max,step,value:get()});b.textContent=f(get());
+ inp.oninput=()=>{set(+inp.value);b.textContent=f(+inp.value);redraw();markMods()};
+ r.querySelector('span').ondblclick=()=>{set(def);inp.value=def;b.textContent=f(def);redraw();markMods()};
+ return r;
+}
+const vs=i=>slider(NAME[i],()=>val[i],v=>val[i]=v,MIN[i],MAX[i],STEP[i],DEF[i],v=>fmt(i,v));
+function markMods(){document.querySelectorAll('.ic').forEach((el,t)=>{const T=TOOLS[t][2];
+ el.classList.toggle('mod',t==1?!!lut:Array.isArray(T)?val[T[0]]!==DEF[T[0]]:T=='hsl'?val.slice(13,37).some(v=>v):T=='grade'?val.slice(37,48).some((v,j)=>v!==DEF[37+j]):false)})}
+function reset(){val=DEF.slice();amount=100;lut=null;pname=null;redraw();markMods()}
+function chips(list,on,fn,cols){const d=document.createElement('div');d.className='chips';
+ list.forEach((n,i)=>{const c=document.createElement('div');c.className='chip'+(on===i?' on':'');
+  c.innerHTML=(cols?'<i class="dot" style="background:'+cols[i]+'"></i>':'')+n;c.onclick=()=>fn(i);d.appendChild(c)});return d}
+function show(ti){
+ const T=TOOLS[ti][2],p=$('panel');
+ if(T=='open'){$('file').click();return}
+ if(T=='reset'){reset();cur=-1;p.style.display='none';document.querySelectorAll('.ic').forEach(e=>e.classList.remove('on'));return}
+ cur=ti;document.querySelectorAll('.ic').forEach((e,i)=>e.classList.toggle('on',i==ti));
+ p.innerHTML='';p.style.display='block';
+ if(T=='preset'){
+  const names=[t('Tắt')].concat(PRESETS.map(pn));
+  p.appendChild(chips(names,pname?PRESETS.indexOf(pname)+1:0,async i=>{await loadPreset(i?PRESETS[i-1]:null);show(1);markMods()}));
+  p.appendChild(slider('Cường độ',()=>amount,v=>amount=v,0,100,10,100,v=>v+'%'));lutBtns(p);
+ }else if(T=='hsl'){
+  p.appendChild(chips(CN,hslSel,i=>{hslSel=i;show(13)},CCOL));
+  for(let j=0;j<3;j++)p.appendChild(vs(13+hslSel*3+j));
+ }else if(T=='grade'){
+  const g=document.createElement('div');g.className='grid';for(let i=37;i<48;i++)g.appendChild(vs(i));p.appendChild(g);
+ }else if(T=='save'){
+  const q=slider('Chất lượng JPEG',()=>+(localStorage.llq||95),v=>localStorage.llq=v,50,100,1,95,v=>v);
+  if(!vmode)p.appendChild(q);
+  const b=document.createElement('button');b.className='btn';b.textContent=t(vmode?'Lưu video':'Lưu ảnh');b.onclick=vmode?saveVideo:save;p.appendChild(b);
+  const h=document.createElement('div');h.className='hint';h.textContent=vmode?fname+' → '+fname+'_LL.'+vext+' (max 720 px)':img?fname+' → '+fname+'_LL.jpg (max 4096 px)':t('Chưa mở ảnh');p.appendChild(h);
+ }else p.appendChild(vs(T[0]));
+}
+async function save(){
+ if(!img){msg(t('Chưa mở ảnh'));setTimeout(()=>msg(''),1500);return}
+ msg(t('Đang xử lý ảnh…'));await new Promise(r=>setTimeout(r,30));
+ const k=Math.min(1,4096/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+ const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+ const id=x.getImageData(0,0,c.width,c.height);build();process(id.data,id.data);x.putImageData(id,0,0);
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname+'_LL.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg(t('Đã lưu'));setTimeout(()=>msg(''),1500)},'image/jpeg',(+(localStorage.llq||95))/100);
+}
+// ===== Khởi tạo =====
+function renderStrip(){$('strip').innerHTML='';TOOLS.forEach((T,i)=>{const d=document.createElement('div');d.className='ic'+(i==cur?' on':'');d.innerHTML='<img src="assets/'+T[1]+'" alt=""><span></span>';d.querySelector('span').textContent=tr(T[0]);d.onclick=()=>show(i);$('strip').appendChild(d)});markMods()}
+$('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+$('stage').addEventListener('click',e=>{if(!img&&e.target===$('stage'))$('file').click()});
+cv.addEventListener('pointerdown',()=>{showOrig=true;$('tag').style.display='block';redraw()});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,()=>{if(showOrig){showOrig=false;$('tag').style.display='none';redraw()}}));
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev=='drop')openFile(e.dataTransfer.files[0])}));
+
+LANGS.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;$('lang').appendChild(o)});
+function applyLang(){
+ $('lang').value=L;document.documentElement.lang=LCODE[L];$('tag').textContent=t('Ảnh gốc');
+ $('lkey').textContent=t('Khóa API Gemini');$('lmod').textContent=t('Mô hình');$('lhelp').textContent=t('Khóa chỉ lưu trong trình duyệt này. Lấy khóa miễn phí:');
+ $('latt').textContent=t('Kèm ảnh hiện tại');$('cin').placeholder=t('Hỏi Gemini về chỉnh ảnh…');$('csend').textContent=t('Gửi');
+ renderStrip();if(cur>=0)show(cur);
+}
+$('lang').onchange=e=>{L=+e.target.value;localStorage.lang=LCODE[L];applyLang()};
+// ===== Chat Gemini =====
+$('gkey').value=localStorage.gkey||'';$('gmod').value=localStorage.gmod||'';
+$('gkey').oninput=e=>localStorage.gkey=e.target.value.trim();$('gmod').oninput=e=>localStorage.gmod=e.target.value.trim();
+$('cb').onclick=()=>{const c=$('chat');c.style.display=c.style.display=='flex'?'none':'flex'};
+$('gear').onclick=()=>{const c=$('cset');c.style.display=c.style.display=='block'?'none':'block'};
+const hist=[];let busy=false;
+function addMsg(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+async function ask(){
+ const q=$('cin').value.trim();if(busy||!q)return;
+ const key=localStorage.gkey;if(!key){$('cset').style.display='block';addMsg('a',t('Nhập khóa API Gemini ở ⚙ trước'));return}
+ $('cin').value='';addMsg('u',q);const w=addMsg('a','…');busy=true;
+ const parts=[{text:q}];if($('att').checked&&img)parts.push({inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.8).split(',')[1]}});
+ const cur_=val.map((v,i)=>i>=2&&v!==DEF[i]?tr(NAME[i],1)+'='+v:'').filter(Boolean).join(', ')+(pname?'; preset='+pname+' '+amount+'%':'');
+ const sys='You are a photo-editing assistant inside LightLAB Web. Available tools: Exposure (-5..5 EV), Contrast, Highlights, Shadows, Whites, Blacks, S-curve, Temperature, Tint, Saturation, Vibrance (all -100..100), HSL for 8 colors (hue/saturation/luminance), Color grading for shadows/midtones/highlights (hue 0-360, saturation 0-100, luminance), and 16 film presets: '+PRESETS.join(', ')+'. Give concrete slider values the user can apply. Be concise. Reply in '+LANGS[L]+'. Current settings: '+(cur_||'none')+'.';
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(localStorage.gmod||'gemini-2.5-flash')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[...hist,{role:'user',parts}]})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+  const a=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('')||'…';
+  w.textContent=a;hist.push({role:'user',parts:[{text:q}]},{role:'model',parts:[{text:a}]});if(hist.length>20)hist.splice(0,2);
+ }catch(e){w.textContent=t('Lỗi')+': '+e.message}
+ busy=false;$('log').scrollTop=1e9;
+}
+$('csend').onclick=ask;$('cin').onkeydown=e=>{if(e.key=='Enter')ask()};
+// ===== Video: mở, phát, tua, xuất (áp dụng cùng thông số chỉnh ảnh cho từng khung hình) =====
+Object.assign(I18N,{'Lưu video':['Lưu video','Save video','Enregistrer la vidéo','動画を保存','동영상 저장','保存视频','บันทึกวิดีโอ','Video speichern','Сохранить видео'],'Đang xuất video…':['Đang xuất video…','Exporting video…','Export de la vidéo…','動画を書き出し中…','동영상 내보내는 중…','正在导出视频…','กำลังส่งออกวิดีโอ…','Video wird exportiert…','Экспорт видео…']});
+const VM=window.MediaRecorder?['video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)):null,vext=VM&&VM.includes('mp4')?'mp4':'webm';
+let seeking=false;
+const fT=s=>{s=Math.max(0,s|0);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+function vclose(){if(!vid)return;vid.pause();URL.revokeObjectURL(vid.src);vid=null;vmode=false;$('vbar').style.display='none'}
+function vloop(){if(!vid||vid.paused||vid.ended)return;redraw();vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(vloop):requestAnimationFrame(vloop)}
+const vStop=()=>{$('vplay').textContent='▶';redraw()};
+async function openVideo(f){
+ msg(t('Đang mở ảnh…'));vclose();
+ const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
+ try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no})}catch(e){URL.revokeObjectURL(v.src);msg(t('Lỗi'));setTimeout(()=>msg(''),2000);return}
+ vid=v;vmode=true;img=v;
+ const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));
+ cv.width=Math.round(v.videoWidth*k)&~1;cv.height=Math.round(v.videoHeight*k)&~1;cv.style.display='block';
+ $('vbar').style.display='flex';$('vd').textContent=fT(v.duration);$('vt').textContent='0:00';$('vseek').value=0;$('vplay').textContent='▶';
+ v.onplay=()=>{$('vplay').textContent='⏸';vloop()};v.onpause=v.onended=vStop;v.onseeked=redraw;
+ v.ontimeupdate=()=>{if(!seeking){$('vseek').value=v.currentTime/v.duration*1000;$('vt').textContent=fT(v.currentTime)}};
+ msg('');if(cur>=0)show(cur);redraw();
+}
+$('vplay').onclick=()=>{if(vid&&!vbusy)vid.paused?vid.play():vid.pause()};
+$('vseek').oninput=e=>{if(!vid||vbusy)return;seeking=true;vid.currentTime=e.target.value/1000*vid.duration;$('vt').textContent=fT(vid.currentTime)};
+$('vseek').onchange=()=>seeking=false;
+async function saveVideo(){
+ if(!vid||vbusy)return;
+ if(!VM){msg(t('Lỗi'));setTimeout(()=>msg(''),2000);return}
+ vbusy=true;vid.pause();showOrig=false;
+ if(vid.currentTime>0)await new Promise(r=>{vid.onseeked=r;vid.currentTime=0});
+ vid.onseeked=redraw;redraw();await new Promise(r=>setTimeout(r,80));
+ const st=cv.captureStream(30),ch=[];
+ try{const cs=(vid.captureStream||vid.mozCaptureStream).call(vid);cs.getAudioTracks().forEach(a=>st.addTrack(a))}catch(e){}
+ const rec=new MediaRecorder(st,{mimeType:VM,videoBitsPerSecond:8e6}),done=new Promise(r=>rec.onstop=r);
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ const tick=setInterval(()=>msg(t('Đang xuất video…')+' '+Math.round(vid.currentTime/vid.duration*100)+'%'),300);
+ try{rec.start(500);vid.onended=()=>{redraw();setTimeout(()=>rec.stop(),150)};await vid.play();await done}
+ catch(e){clearInterval(tick);vid.onended=vStop;vbusy=false;try{rec.stop()}catch(_){}msg(t('Lỗi'));setTimeout(()=>msg(''),2000);return}
+ clearInterval(tick);vid.onended=vStop;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:VM.split(';')[0]}));a.download=fname+'_LL.'+vext;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);vbusy=false;msg(t('Đã lưu'));setTimeout(()=>msg(''),1500);
+}
+// ===== Thêm preset từ LUT (.cube / .llt): nhập trong app hoặc khai báo trong presets/presets.json =====
+Object.assign(I18N,{'Nhập LUT':['Nhập LUT','Import LUT','Importer un LUT','LUTを読み込む','LUT 가져오기','导入 LUT','นำเข้า LUT','LUT importieren','Импорт LUT'],'Nhập thư mục':['Nhập thư mục','Import folder','Importer un dossier','フォルダを読み込む','폴더 가져오기','导入文件夹','นำเข้าโฟลเดอร์','Ordner importieren','Импорт папки'],'Đã nhập LUT':['Đã nhập LUT','LUTs imported','LUT importés','LUTを読み込みました','LUT 가져옴','已导入 LUT','นำเข้า LUT แล้ว','LUTs importiert','LUT импортированы'],'Xóa LUT đã nhập':['Xóa LUT đã nhập','Remove imported LUTs','Supprimer les LUT importés','読み込んだLUTを削除','가져온 LUT 삭제','删除已导入的 LUT','ลบ LUT ที่นำเข้า','Importierte LUTs löschen','Удалить импортированные LUT']});
+const pn=n=>n.replace(/^u:/,'').replace(/\.(cube|llt)$/i,'').replace(/_/g,' ').replace(/[<>&"']/g,'');
+const parseLLT=b=>{const dv=new DataView(b);if(dv.getInt32(0)!==0x4C4C5431||dv.getInt32(4)!==65)throw 0;return new Uint8Array(b,8)};
+function parseCube(tx){
+ let N=0,dm=[0,0,0],dM=[1,1,1];const D=[];
+ for(const ln of tx.split(/\r?\n/)){const w=ln.trim().split(/\s+/),c=w[0];
+  if(!c||c[0]=='#')continue;
+  if(c=='LUT_3D_SIZE')N=+w[1];else if(c=='LUT_1D_SIZE')throw 0;
+  else if(c=='DOMAIN_MIN')dm=w.slice(1,4).map(Number);else if(c=='DOMAIN_MAX')dM=w.slice(1,4).map(Number);
+  else if(w.length>=3&&!isNaN(c))D.push(+w[0],+w[1],+w[2])}
+ if(N<2||D.length!=N*N*N*3)throw 0;
+ const T=new Uint8Array(65*65*65*3),M=N-1,S1=N*3,S2=N*N*3,ax=a=>{const I=new Int32Array(65),F=new Float32Array(65);
+  for(let v=0;v<65;v++){const x=Math.min(M,Math.max(0,(v/64-dm[a])/(dM[a]-dm[a])*M)),i=Math.min(M-1,x|0);I[v]=i;F[v]=x-i}return[I,F]},
+  [Ir,Fr]=ax(0),[Ig,Fg]=ax(1),[Ib,Fb]=ax(2);
+ for(let b=0;b<65;b++)for(let g=0;g<65;g++)for(let r=0;r<65;r++){
+  const o=((b*65+g)*65+r)*3,p=(Ib[b]*N*N+Ig[g]*N+Ir[r])*3,fr=Fr[r],fg=Fg[g],fb=Fb[b];
+  for(let q=0;q<3;q++){const k=p+q;
+   let a=D[k]+(D[k+3]-D[k])*fr,c=D[k+S1]+(D[k+S1+3]-D[k+S1])*fr,e=D[k+S2]+(D[k+S2+3]-D[k+S2])*fr,h=D[k+S2+S1]+(D[k+S2+S1+3]-D[k+S2+S1])*fr;
+   a+=(c-a)*fg;e+=(h-e)*fg;T[o+q]=Math.max(0,Math.min(255,Math.round((a+(e-a)*fb)*255)))}}
+ return T}
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('ll_luts',1);r.onupgradeneeded=()=>r.result.createObjectStore('l');r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function idbDo(m,f){const d=await idb();return new Promise((ok,no)=>{const tx=d.transaction('l',m);f(tx.objectStore('l'));tx.oncomplete=ok;tx.onerror=no})}
+async function importLUTs(files){
+ let n=0,last;const L2=files.filter(f=>/\.(cube|llt)$/i.test(f.name)&&f.name[0]!='.');
+ for(const f of L2){
+  msg(t('Đang tải preset…')+' '+(n+1)+'/'+L2.length);await new Promise(r=>setTimeout(r));
+  try{const k='u:'+f.name,T=/\.cube$/i.test(f.name)?parseCube(await f.text()):parseLLT(await f.arrayBuffer()).slice();
+   lutCache[k]=T;if(!PRESETS.includes(k))PRESETS.push(k);last=k;n++;
+   try{await idbDo('readwrite',s=>s.put(T,k))}catch(e){}}catch(e){}
+ }
+ msg(n?t('Đã nhập LUT')+': '+n:t('Lỗi'));setTimeout(()=>msg(''),1800);
+ if(n==1)await loadPreset(last);
+ if(cur==1)show(1);markMods();
+}
+async function delUser(){
+ for(let i=PRESETS.length-1;i>=0;i--)if(PRESETS[i].startsWith('u:')){delete lutCache[PRESETS[i]];if(pname===PRESETS[i]){pname=null;lut=null;redraw()}PRESETS.splice(i,1)}
+ try{await idbDo('readwrite',s=>s.clear())}catch(e){}
+ show(1);markMods();
+}
+function lutBtns(p){
+ const d=document.createElement('div');d.className='chips';
+ const add=(txt,fn)=>{const c=document.createElement('div');c.className='chip';c.textContent=txt;c.onclick=fn;d.appendChild(c)};
+ add('＋ '+t('Nhập LUT'),()=>$('lutf').click());
+ if('webkitdirectory' in $('lutd'))add('＋ '+t('Nhập thư mục'),()=>$('lutd').click());
+ if(PRESETS.some(n=>n.startsWith('u:')))add('✕ '+t('Xóa LUT đã nhập'),delUser);
+ p.appendChild(d);
+}
+$('lutf').onchange=$('lutd').onchange=e=>{importLUTs([...e.target.files]);e.target.value=''};
+(async()=>{
+ try{const r=await fetch('presets/presets.json',{cache:'no-cache'});if(r.ok){const a=(await r.json()).filter(x=>typeof x=='string');if(a.length)PRESETS.splice(0,PRESETS.length,...a)}}catch(e){}
+ try{const d=await idb(),tx=d.transaction('l'),st=tx.objectStore('l'),K=st.getAllKeys(),V=st.getAll();
+  tx.oncomplete=()=>{K.result.forEach((k,i)=>{lutCache[k]=V.result[i];PRESETS.push(k)});if(cur==1)show(1)}}catch(e){}
+})();
+applyLang();
+</script>
+</body>
+</html>
